@@ -3,3 +3,16 @@ __pycache__/
 *.pyc
 .DS_Store
 outputs/
+
+# Dependencies and environments
+node_modules/
+frontend/node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Local outputs
+.DS_Store
+.env
+.env.*
+!.env.example
