@@ -1,0 +1,17 @@
+# Cloud Build config for deploying inference_service/Dockerfile from repo root.
+# Usage (from repository root, after enabling Cloud Build, Artifact Registry, Cloud Run, and Secret Manager):
+#   gcloud builds submit --config inference_service/cloudbuild.yaml \
+#     --substitutions _IMAGE="us-central1-docker.pkg.dev/$PROJECT_ID/skinaugment/inference:latest" .
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'inference_service/Dockerfile'
+      - '-t'
+      - '${_IMAGE}'
+      - '.'
+images:
+  - '${_IMAGE}'
+# Uses default Cloud Build machine type (within the monthly free tier allowance;
+# avoid E2_HIGHCPU_8 which is billed outside free tier).

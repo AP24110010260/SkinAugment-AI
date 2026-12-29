@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 // Serverpod's Flutter packages build on package:flutter/material.dart.
@@ -5,7 +6,27 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skinaugmentpro/constants.dart';
+import 'package:skinaugmentpro/photo_quality.dart';
 import 'package:skinaugmentpro/screens/analyze_screen.dart';
+import 'package:skinaugmentpro/screens/gradcam_viewer.dart';
+
+final Uint8List _tinyPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
+double _luma(int r, int g, int b) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+List<double> _gradientSamples(List<int> rgb, double mult) {
+  final samples = <double>[];
+  for (var i = 0; i < 64; i++) {
+    final shade = 0.85 + 0.30 * (i / 63.0);
+    final r = (rgb[0] * shade * mult).clamp(0, 255).toDouble();
+    final g = (rgb[1] * shade * mult).clamp(0, 255).toDouble();
+    final b = (rgb[2] * shade * mult).clamp(0, 255).toDouble();
+    samples.add(_luma(r.round(), g.round(), b.round()));
+  }
+  return samples;
+}
 
 void main() {
   group('Upload validation & class order contract', () {
@@ -50,18 +71,109 @@ void main() {
     });
   });
 
-  group('AnalyzeScreen UI safeguards', () {
-    testWidgets('shows disclaimer and keeps consent unchecked by default',
+  group('Skin-tone-fair photo quality warnings (warn-only)', () {
+    const tones = <String, List<int>>{
+      'Tone I (very fair)': [244, 218, 200],
+      'Tone II (fair)': [230, 195, 168],
+      'Tone III (light-med)': [209, 167, 130],
+      'Tone IV (medium)': [176, 128, 92],
+      'Tone V (deep)': [132, 86, 58],
+      'Tone VI (very deep)': [82, 52, 36],
+    };
+
+    test('does not flag well-lit or softly shaded skin tones I–VI', () {
+      for (final mult in [1.0, 0.85, 0.75]) {
+        for (final entry in tones.entries) {
+          final report = evaluateLuminanceMetrics(
+            width: 800,
+            height: 800,
+            luminanceSamples: _gradientSamples(entry.value, mult),
+          );
+          expect(
+            report.warnings,
+            isEmpty,
+            reason: '${entry.key} at ${mult}x should not trigger warnings',
+          );
+        }
+      }
+    });
+
+    test('flags pitch-dark scenes across all skin tones', () {
+      for (final entry in tones.entries) {
+        final report = evaluateLuminanceMetrics(
+          width: 800,
+          height: 800,
+          luminanceSamples: _gradientSamples(entry.value, 0.10),
+        );
+        expect(
+          report.warnings.any((w) => w.contains('dark')),
+          isTrue,
+          reason: '${entry.key} at 0.10x should warn about darkness',
+        );
+      }
+    });
+
+    test('flags small resolution and severe glare', () {
+      final small = evaluateLuminanceMetrics(
+        width: 160,
+        height: 180,
+        luminanceSamples: List<double>.filled(64, 150),
+      );
+      expect(small.warnings.any((w) => w.contains('Small image')), isTrue);
+
+      final glare = evaluateLuminanceMetrics(
+        width: 800,
+        height: 800,
+        luminanceSamples: List<double>.filled(64, 252),
+      );
+      expect(glare.warnings.any((w) => w.contains('glare')), isTrue);
+    });
+  });
+
+  group('AnalyzeScreen & GradCamViewer UI checks', () {
+    testWidgets('shows disclaimer, tip, and keeps consent unchecked by default',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: AnalyzeScreen())),
       );
       expect(find.textContaining('does not provide medical diagnosis'), findsOneWidget);
+      expect(find.textContaining('well-lit close-up'), findsOneWidget);
       final checkbox = tester.widget<CheckboxListTile>(
         find.byType(CheckboxListTile),
       );
       expect(checkbox.value, isFalse);
       expect(find.text('Predict'), findsOneWidget);
+    });
+
+    testWidgets('GradCamViewer switches Blend, Side-by-Side, and Original modes',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: GradCamViewer(
+                originalBytes: _tinyPng,
+                blendedOverlayBytes: _tinyPng,
+                rawHeatmapBytes: _tinyPng,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Grad-CAM Overlay · features.8'), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('45%'), findsOneWidget);
+
+      await tester.tap(find.text('Side-by-Side'));
+      await tester.pumpAndSettle();
+      expect(find.text('Original Image'), findsOneWidget);
+      expect(find.text('Grad-CAM · features.8'), findsOneWidget);
+
+      await tester.tap(find.text('Original'));
+      await tester.pumpAndSettle();
+      expect(find.text('Original Image'), findsOneWidget);
+      expect(find.byType(Slider), findsNothing);
     });
   });
 }

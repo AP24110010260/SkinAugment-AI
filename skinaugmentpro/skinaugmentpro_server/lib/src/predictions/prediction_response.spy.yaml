@@ -14,6 +14,7 @@ fields:
   hasStoredPhoto: bool
   hasGradcam: bool
   heatmapPngBase64: String?
+  rawHeatmapPngBase64: String?
   heatmapExplanation: String?
   targetLayer: String?
   disclaimer: String

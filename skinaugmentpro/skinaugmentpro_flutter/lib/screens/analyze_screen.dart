@@ -9,6 +9,8 @@ import 'package:skinaugmentpro_client/skinaugmentpro_client.dart';
 
 import '../client.dart';
 import '../constants.dart';
+import '../photo_quality.dart';
+import 'gradcam_viewer.dart';
 
 class AnalyzeScreen extends StatefulWidget {
   const AnalyzeScreen({super.key, this.onHistoryUpdated});
@@ -24,6 +26,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
 
   Uint8List? _selectedBytes;
   String? _selectedFileName;
+  PhotoQualityReport? _qualityReport;
   bool _includeGradcam = false;
   bool _consentToSavePhoto = false;
   bool _loading = false;
@@ -50,9 +53,17 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
       setState(() {
         _selectedBytes = bytes;
         _selectedFileName = file.name;
+        _qualityReport = null;
         _result = null;
         _errorMessage = null;
       });
+      // Non-blocking quality advisory (never prevents prediction).
+      final report = await analyzePhotoQuality(bytes);
+      if (mounted && _selectedBytes == bytes) {
+        setState(() {
+          _qualityReport = report;
+        });
+      }
     } catch (_) {
       setState(() {
         _errorMessage = 'Could not read the selected image file. Please try again.';
@@ -64,6 +75,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     setState(() {
       _selectedBytes = null;
       _selectedFileName = null;
+      _qualityReport = null;
       _result = null;
       _errorMessage = null;
       _consentToSavePhoto = false;
@@ -118,23 +130,23 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         final isWide = constraints.maxWidth >= 920;
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(
-            horizontal: isWide ? 36 : 16,
-            vertical: 24,
+            horizontal: isWide ? 28 : 14,
+            vertical: isWide ? 20 : 14,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
+              constraints: const BoxConstraints(maxWidth: 1120),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _DisclaimerBanner(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   if (isWide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 6, child: _buildUploadCard()),
-                        const SizedBox(width: 24),
+                        const SizedBox(width: 20),
                         Expanded(flex: 4, child: _buildControlsCard()),
                       ],
                     )
@@ -143,16 +155,16 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildUploadCard(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         _buildControlsCard(),
                       ],
                     ),
                   if (_errorMessage != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     _buildErrorBanner(_errorMessage!),
                   ],
                   if (_result != null) ...[
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     _buildResultCard(_result!, isWide),
                   ],
                 ],
@@ -192,12 +204,12 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             const Text(
-              'JPG, JPEG, or PNG · Maximum 10 MB · Validated on client, server, and model API',
+              'JPG or PNG · Max 10 MB · Tip: use a well-lit close-up of the skin area.',
               style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             if (!hasImage)
               InkWell(
                 onTap: _loading ? null : _pickImage,
@@ -309,6 +321,52 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                       ),
                     ],
                   ),
+                  if (_qualityReport != null && _qualityReport!.hasWarnings) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFCD34D)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.lightbulb_outline, size: 17, color: Color(0xFFB45309)),
+                              SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Photo Quality Tip (optional — does not block prediction)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          ..._qualityReport!.warnings.map(
+                            (warning) => Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                '• $warning',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: Color(0xFF92400E),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
           ],
@@ -454,6 +512,11 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     if (res.heatmapPngBase64 != null && res.heatmapPngBase64!.isNotEmpty) {
       heatmapBytes = base64Decode(res.heatmapPngBase64!);
     }
+    Uint8List? rawHeatmapBytes;
+    if (res.rawHeatmapPngBase64 != null &&
+        res.rawHeatmapPngBase64!.isNotEmpty) {
+      rawHeatmapBytes = base64Decode(res.rawHeatmapPngBase64!);
+    }
 
     return Card(
       elevation: 0,
@@ -546,9 +609,9 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             const Text(
-              'All Five Class Probabilities (exact model order)',
+              'Class Probabilities',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -605,64 +668,14 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
               );
             }),
             if (heatmapBytes != null && _selectedBytes != null) ...[
-              const Divider(height: 32),
-              const Text(
-                'Grad-CAM Attention Heatmap',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF123B50),
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (isWide)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ImageComparisonTile(
-                        title: 'Original Image',
-                        bytes: _selectedBytes!,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: _ImageComparisonTile(
-                        title: 'Grad-CAM Overlay (${res.targetLayer ?? "features.8"})',
-                        bytes: heatmapBytes,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Column(
-                  children: [
-                    _ImageComparisonTile(
-                      title: 'Original Image',
-                      bytes: _selectedBytes!,
-                    ),
-                    const SizedBox(height: 12),
-                    _ImageComparisonTile(
-                      title: 'Grad-CAM Overlay (${res.targetLayer ?? "features.8"})',
-                      bytes: heatmapBytes,
-                    ),
-                  ],
-                ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Text(
-                  res.heatmapExplanation ?? kGradCamExplanation,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    height: 1.45,
-                    color: Color(0xFF475569),
-                  ),
-                ),
+              const Divider(height: 28),
+              GradCamViewer(
+                originalBytes: _selectedBytes!,
+                blendedOverlayBytes: heatmapBytes,
+                rawHeatmapBytes: rawHeatmapBytes,
+                targetLayer: res.targetLayer ?? 'features.8',
+                explanation: res.heatmapExplanation ?? kGradCamExplanation,
+                isWide: isWide,
               ),
             ],
             const SizedBox(height: 16),
@@ -676,46 +689,6 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ImageComparisonTile extends StatelessWidget {
-  const _ImageComparisonTile({required this.title, required this.bytes});
-
-  final String title;
-  final Uint8List bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF334155),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 300),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(bytes, fit: BoxFit.contain),
-            ),
-          ),
-        ],
       ),
     );
   }

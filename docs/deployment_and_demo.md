@@ -89,21 +89,31 @@ No paid service or cloud login has been created automatically.
 > **Important host warning:** Do **not** deploy PyTorch + Grad-CAM on a **512 MB RAM** host (such as Render Free or Render Starter \$7/mo) — it is very likely to crash with Out-Of-Memory (OOM). Use **≥ 1 GiB RAM (2 GiB recommended)**.
 
 Options to compare before deploying:
-1. **Google Cloud Run (recommended if you have/add a billing account):** Always Free monthly allowance (`180,000` vCPU-s, `360,000` GiB-s, `2M` requests in Tier 1 regions like `us-central1`). Supports **2 GiB RAM** comfortably and scales to zero. Note: requires a billing account attached.
+1. **Google Cloud Run (recommended if you have/add a billing account):**
+   - **Always Free monthly allowances:** Cloud Run (`180,000` vCPU-s, `360,000` GiB-s, `2M` requests in Tier 1 regions like `us-central1`), Cloud Build (`2,500` build-minutes on default machine), Secret Manager (`6` active secret versions, `10,000` accesses).
+   - **Small potential cost to watch:** Artifact Registry free storage is **`0.5 GiB/month`**. A CPU-only PyTorch Docker image is typically larger than `0.5 GiB` (roughly **~0.9–1.5 GiB**), so keeping 1 image tag stored may cost a small amount (pennies/month) beyond the free 0.5 GiB. Always delete old tags after redeploying.
+   - **Build using `inference_service/cloudbuild.yaml`** (so Cloud Build uses `inference_service/Dockerfile` from repo root without duplicating a root Dockerfile):
    ```bash
-   # Build from repo root so model.py and checkpoint are included:
+   export PROJECT_ID="your-gcp-project-id"
+   export REGION="us-central1"
+   export IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/skinaugment/inference:latest"
+
+   # 1. Build container via Cloud Build (uses default free-tier machine)
+   gcloud builds submit --config inference_service/cloudbuild.yaml \
+     --substitutions _IMAGE="$IMAGE" .
+
+   # 2. Deploy to Cloud Run (2 GiB RAM + concurrency 1 prevents Grad-CAM RAM stacking)
    gcloud run deploy skinaugment-inference \
-     --source . \
-     --region us-central1 \
+     --image "$IMAGE" \
+     --region "$REGION" \
      --memory 2Gi \
      --cpu 1 \
      --concurrency 1 \
      --max-instances 2 \
+     --set-secrets="INFERENCE_API_KEY=skinaugment-inference-api-key:latest" \
      --allow-unauthenticated
    ```
-   *(`--concurrency 1` ensures simultaneous Grad-CAM requests do not stack memory on a single 2 GiB instance.)*
-   *(Application auth is enforced by `X-API-Key` + `INFERENCE_API_KEY` env var set via Secret Manager / `--set-secrets`, failing closed with HTTP 503 if unset.)*
-   > Note: Rename/specify `-f inference_service/Dockerfile` or build with Cloud Build using `inference_service/Dockerfile`.
+   *(Application auth is enforced by `X-API-Key` + `INFERENCE_API_KEY` from Secret Manager; the service fails closed with HTTP 503 if unset.)*
 2. **Hugging Face Spaces (Docker SDK):** 16 GB RAM CPU Basic is \$0/hr, **but requires a paid PRO plan (\$9/mo)**.
 3. **Self-hosted VM / college server with Docker & HTTPS:** Free if your team already has one with ≥ 2 GiB RAM.
 

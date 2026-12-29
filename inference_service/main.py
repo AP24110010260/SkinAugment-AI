@@ -296,6 +296,7 @@ async def gradcam(file: UploadFile = File(...)) -> dict[str, Any]:
             "original_size": result["original_size"],
             "heatmap_size": result["heatmap_size"],
             "heatmap_png_base64": result["heatmap_png_base64"],
+            "raw_heatmap_png_base64": result["raw_heatmap_png_base64"],
             "heatmap_explanation": result["heatmap_explanation"],
         }
     )

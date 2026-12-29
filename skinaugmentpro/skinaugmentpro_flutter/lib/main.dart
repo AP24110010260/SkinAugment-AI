@@ -76,6 +76,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 560;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -88,22 +89,22 @@ class _AppShellState extends State<AppShell> {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: const Color(0xFF123B50),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 17),
             ),
-            const SizedBox(width: 10),
-            const Flexible(
+            const SizedBox(width: 9),
+            Flexible(
               child: Text(
-                'SkinAugment AI Pro',
+                isCompact ? 'SkinAugment Pro' : 'SkinAugment AI Pro',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: isCompact ? 15 : 17,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF123B50),
+                  color: const Color(0xFF123B50),
                 ),
               ),
             ),
@@ -111,38 +112,69 @@ class _AppShellState extends State<AppShell> {
         ),
         actions: [
           if (_isSignedIn) ...[
-            TextButton.icon(
-              onPressed: () => setState(() => _selectedTab = 0),
-              icon: const Icon(Icons.analytics_outlined, size: 18),
-              label: const Text('Analyze'),
-              style: TextButton.styleFrom(
-                foregroundColor: _selectedTab == 0
-                    ? const Color(0xFF0F766E)
-                    : const Color(0xFF475569),
+            if (isCompact) ...[
+              IconButton(
+                tooltip: 'Analyze',
+                onPressed: () => setState(() => _selectedTab = 0),
+                icon: Icon(
+                  Icons.analytics_outlined,
+                  color: _selectedTab == 0
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
               ),
-            ),
-            TextButton.icon(
-              onPressed: () => setState(() {
-                _selectedTab = 1;
-                _historyRefreshToken++;
-              }),
-              icon: const Icon(Icons.history, size: 18),
-              label: const Text('History'),
-              style: TextButton.styleFrom(
-                foregroundColor: _selectedTab == 1
-                    ? const Color(0xFF0F766E)
-                    : const Color(0xFF475569),
+              IconButton(
+                tooltip: 'History',
+                onPressed: () => setState(() {
+                  _selectedTab = 1;
+                  _historyRefreshToken++;
+                }),
+                icon: Icon(
+                  Icons.history,
+                  color: _selectedTab == 1
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: OutlinedButton.icon(
+              IconButton(
+                tooltip: 'Sign Out',
                 onPressed: _signOut,
-                icon: const Icon(Icons.logout, size: 16),
-                label: const Text('Sign Out'),
+                icon: const Icon(Icons.logout, color: Color(0xFF475569)),
               ),
-            ),
+            ] else ...[
+              TextButton.icon(
+                onPressed: () => setState(() => _selectedTab = 0),
+                icon: const Icon(Icons.analytics_outlined, size: 18),
+                label: const Text('Analyze'),
+                style: TextButton.styleFrom(
+                  foregroundColor: _selectedTab == 0
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _selectedTab = 1;
+                  _historyRefreshToken++;
+                }),
+                icon: const Icon(Icons.history, size: 18),
+                label: const Text('History'),
+                style: TextButton.styleFrom(
+                  foregroundColor: _selectedTab == 1
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: OutlinedButton.icon(
+                  onPressed: _signOut,
+                  icon: const Icon(Icons.logout, size: 16),
+                  label: const Text('Sign Out'),
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -171,7 +203,7 @@ class _AppShellState extends State<AppShell> {
               border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
             ),
             child: const Text(
-              'SkinAugment AI Pro · $kMedicalDisclaimer',
+              kMedicalDisclaimer,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
             ),

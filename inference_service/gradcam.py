@@ -132,21 +132,24 @@ def generate_gradcam(
         heatmap_gray.resize((disp_w, disp_h), Image.Resampling.BILINEAR),
         dtype=np.float32,
     ) / 255.0
-    color_map = _jet_colormap(heatmap_resized).astype(np.float32)
+    color_map_u8 = _jet_colormap(heatmap_resized)
+    color_map = color_map_u8.astype(np.float32)
     orig_arr = np.asarray(display_orig, dtype=np.float32)
 
     blended = np.clip((1.0 - alpha) * orig_arr + alpha * color_map, 0.0, 255.0).astype(np.uint8)
     overlay_img = Image.fromarray(blended, mode="RGB")
+    raw_heatmap_img = Image.fromarray(color_map_u8, mode="RGB")
 
     return {
         "label": label,
         "confidence": confidence,
         "scores": scores,
-        "target_layer": "features.8 (EfficientNet-B0 final Conv2dNormActivation)",
+        "target_layer": "features.8",
         "target_class_index": target_idx,
         "original_size": [orig_w, orig_h],
         "heatmap_size": [disp_w, disp_h],
         "heatmap_png_base64": _encode_png_base64(overlay_img),
+        "raw_heatmap_png_base64": _encode_png_base64(raw_heatmap_img),
         "heatmap_explanation": (
             "Grad-CAM highlights image regions that most influenced the model's "
             "predicted class. Warmer colors indicate stronger model attention. "

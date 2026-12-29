@@ -250,6 +250,16 @@ class _SignInCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
+              'Note: In local development, verification codes print to the server '
+              'terminal. On Serverpod Cloud, codes are sent by email.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
               'Privacy: Photos are never saved unless you explicitly check '
               'the consent box before prediction. Stored photos live in '
               'private storage and can be deleted anytime.',

@@ -140,6 +140,7 @@ class PredictionEndpoint extends Endpoint {
       hasStoredPhoto: inserted.originalImagePath != null,
       hasGradcam: result.heatmapPngBase64 != null,
       heatmapPngBase64: result.heatmapPngBase64,
+      rawHeatmapPngBase64: result.rawHeatmapPngBase64,
       heatmapExplanation: result.heatmapExplanation,
       targetLayer: result.targetLayer,
       disclaimer: result.disclaimer,

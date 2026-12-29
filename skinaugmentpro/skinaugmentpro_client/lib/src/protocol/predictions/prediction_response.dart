@@ -30,6 +30,7 @@ abstract class PredictionResponse
     required this.hasStoredPhoto,
     required this.hasGradcam,
     this.heatmapPngBase64,
+    this.rawHeatmapPngBase64,
     this.heatmapExplanation,
     this.targetLayer,
     required this.disclaimer,
@@ -51,6 +52,7 @@ abstract class PredictionResponse
     required bool hasStoredPhoto,
     required bool hasGradcam,
     String? heatmapPngBase64,
+    String? rawHeatmapPngBase64,
     String? heatmapExplanation,
     String? targetLayer,
     required String disclaimer,
@@ -83,6 +85,7 @@ abstract class PredictionResponse
         jsonSerialization['hasGradcam'],
       ),
       heatmapPngBase64: jsonSerialization['heatmapPngBase64'] as String?,
+      rawHeatmapPngBase64: jsonSerialization['rawHeatmapPngBase64'] as String?,
       heatmapExplanation: jsonSerialization['heatmapExplanation'] as String?,
       targetLayer: jsonSerialization['targetLayer'] as String?,
       disclaimer: jsonSerialization['disclaimer'] as String,
@@ -120,6 +123,8 @@ abstract class PredictionResponse
 
   String? heatmapPngBase64;
 
+  String? rawHeatmapPngBase64;
+
   String? heatmapExplanation;
 
   String? targetLayer;
@@ -146,6 +151,7 @@ abstract class PredictionResponse
     bool? hasStoredPhoto,
     bool? hasGradcam,
     String? heatmapPngBase64,
+    String? rawHeatmapPngBase64,
     String? heatmapExplanation,
     String? targetLayer,
     String? disclaimer,
@@ -169,6 +175,8 @@ abstract class PredictionResponse
       'hasStoredPhoto': hasStoredPhoto,
       'hasGradcam': hasGradcam,
       if (heatmapPngBase64 != null) 'heatmapPngBase64': heatmapPngBase64,
+      if (rawHeatmapPngBase64 != null)
+        'rawHeatmapPngBase64': rawHeatmapPngBase64,
       if (heatmapExplanation != null) 'heatmapExplanation': heatmapExplanation,
       if (targetLayer != null) 'targetLayer': targetLayer,
       'disclaimer': disclaimer,
@@ -194,6 +202,8 @@ abstract class PredictionResponse
       'hasStoredPhoto': hasStoredPhoto,
       'hasGradcam': hasGradcam,
       if (heatmapPngBase64 != null) 'heatmapPngBase64': heatmapPngBase64,
+      if (rawHeatmapPngBase64 != null)
+        'rawHeatmapPngBase64': rawHeatmapPngBase64,
       if (heatmapExplanation != null) 'heatmapExplanation': heatmapExplanation,
       if (targetLayer != null) 'targetLayer': targetLayer,
       'disclaimer': disclaimer,
@@ -225,6 +235,7 @@ class _PredictionResponseImpl extends PredictionResponse {
     required bool hasStoredPhoto,
     required bool hasGradcam,
     String? heatmapPngBase64,
+    String? rawHeatmapPngBase64,
     String? heatmapExplanation,
     String? targetLayer,
     required String disclaimer,
@@ -244,6 +255,7 @@ class _PredictionResponseImpl extends PredictionResponse {
          hasStoredPhoto: hasStoredPhoto,
          hasGradcam: hasGradcam,
          heatmapPngBase64: heatmapPngBase64,
+         rawHeatmapPngBase64: rawHeatmapPngBase64,
          heatmapExplanation: heatmapExplanation,
          targetLayer: targetLayer,
          disclaimer: disclaimer,
@@ -269,6 +281,7 @@ class _PredictionResponseImpl extends PredictionResponse {
     bool? hasStoredPhoto,
     bool? hasGradcam,
     Object? heatmapPngBase64 = _Undefined,
+    Object? rawHeatmapPngBase64 = _Undefined,
     Object? heatmapExplanation = _Undefined,
     Object? targetLayer = _Undefined,
     String? disclaimer,
@@ -291,6 +304,9 @@ class _PredictionResponseImpl extends PredictionResponse {
       heatmapPngBase64: heatmapPngBase64 is String?
           ? heatmapPngBase64
           : this.heatmapPngBase64,
+      rawHeatmapPngBase64: rawHeatmapPngBase64 is String?
+          ? rawHeatmapPngBase64
+          : this.rawHeatmapPngBase64,
       heatmapExplanation: heatmapExplanation is String?
           ? heatmapExplanation
           : this.heatmapExplanation,

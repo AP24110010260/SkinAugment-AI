@@ -232,6 +232,11 @@ class InferenceServiceTests(unittest.TestCase):
             self.assertEqual(overlay.format, "PNG")
             self.assertEqual(list(overlay.size), data["heatmap_size"])
             self.assertEqual(overlay.size, (400, 300))
+        raw_png_bytes = base64.b64decode(data["raw_heatmap_png_base64"])
+        with Image.open(BytesIO(raw_png_bytes)) as raw_hm:
+            self.assertEqual(raw_hm.format, "PNG")
+            self.assertEqual(raw_hm.size, (400, 300))
+        self.assertEqual(data["target_layer"], "features.8")
         self.assertEqual(data["original_size"], [400, 300])
         self.assertIn("not a medical explanation", data["heatmap_explanation"])
 

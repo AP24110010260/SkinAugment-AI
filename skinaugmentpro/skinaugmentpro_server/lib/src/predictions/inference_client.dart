@@ -42,6 +42,7 @@ class InferenceResult {
     required this.scores,
     required this.disclaimer,
     this.heatmapPngBase64,
+    this.rawHeatmapPngBase64,
     this.heatmapExplanation,
     this.targetLayer,
   });
@@ -51,6 +52,7 @@ class InferenceResult {
   final Map<String, double> scores;
   final String disclaimer;
   final String? heatmapPngBase64;
+  final String? rawHeatmapPngBase64;
   final String? heatmapExplanation;
   final String? targetLayer;
 }
@@ -272,6 +274,7 @@ class InferenceClient {
           ? decoded['disclaimer'] as String
           : kMedicalDisclaimer,
       heatmapPngBase64: decoded['heatmap_png_base64'] as String?,
+      rawHeatmapPngBase64: decoded['raw_heatmap_png_base64'] as String?,
       heatmapExplanation: decoded['heatmap_explanation'] as String?,
       targetLayer: decoded['target_layer'] as String?,
     );

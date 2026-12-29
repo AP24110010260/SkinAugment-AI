@@ -7,6 +7,7 @@ import 'package:skinaugmentpro_client/skinaugmentpro_client.dart';
 
 import '../client.dart';
 import '../constants.dart';
+import 'gradcam_viewer.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.refreshToken});
@@ -492,53 +493,33 @@ class _PrivateImageDialogState extends State<_PrivateImageDialog> {
             : _error != null
                 ? Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))
                 : SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            if (_original != null)
-                              SizedBox(
-                                width: _heatmap != null ? 330 : 480,
-                                child: Column(
-                                  children: [
-                                    const Text(
-                                      'Original (private storage)',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    child: _original != null && _heatmap != null
+                        ? GradCamViewer(
+                            originalBytes: _original!,
+                            blendedOverlayBytes: _heatmap!,
+                            targetLayer: 'features.8',
+                            explanation: kGradCamExplanation,
+                            isWide: MediaQuery.sizeOf(context).width >= 680,
+                          )
+                        : _original != null
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Original (private storage)',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                    const SizedBox(height: 6),
-                                    Image.memory(_original!, fit: BoxFit.contain),
-                                  ],
-                                ),
-                              ),
-                            if (_heatmap != null)
-                              SizedBox(
-                                width: 330,
-                                child: Column(
-                                  children: [
-                                    const Text(
-                                      'Grad-CAM Overlay',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Image.memory(_heatmap!, fit: BoxFit.contain),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (_heatmap != null) ...[
-                          const SizedBox(height: 12),
-                          const Text(
-                            kGradCamExplanation,
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                          ),
-                        ],
-                      ],
-                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(maxHeight: 360),
+                                    child: Image.memory(_original!, fit: BoxFit.contain),
+                                  ),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
                   ),
       ),
       actions: [
