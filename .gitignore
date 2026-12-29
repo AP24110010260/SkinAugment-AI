@@ -16,3 +16,16 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Serverpod secrets and cloud state
+config/passwords.yaml
+**/config/passwords.yaml
+.scloud/
+**/.scloud/
+
+# Private local test images and baseline/parity outputs
+local_test_images/
+private_test_images/
+test_images/
+baseline_results*.json
+parity_results*.json
