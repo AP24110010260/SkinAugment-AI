@@ -97,9 +97,11 @@ Options to compare before deploying:
      --region us-central1 \
      --memory 2Gi \
      --cpu 1 \
+     --concurrency 1 \
      --max-instances 2 \
      --allow-unauthenticated
    ```
+   *(`--concurrency 1` ensures simultaneous Grad-CAM requests do not stack memory on a single 2 GiB instance.)*
    *(Application auth is enforced by `X-API-Key` + `INFERENCE_API_KEY` env var set via Secret Manager / `--set-secrets`, failing closed with HTTP 503 if unset.)*
    > Note: Rename/specify `-f inference_service/Dockerfile` or build with Cloud Build using `inference_service/Dockerfile`.
 2. **Hugging Face Spaces (Docker SDK):** 16 GB RAM CPU Basic is \$0/hr, **but requires a paid PRO plan (\$9/mo)**.
