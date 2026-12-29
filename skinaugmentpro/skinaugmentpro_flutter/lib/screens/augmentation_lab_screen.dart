@@ -267,12 +267,12 @@ class _AugmentationLabScreenState extends State<AugmentationLabScreen> {
             : 1;
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(
-            horizontal: isWide ? 28 : 14,
-            vertical: isWide ? 20 : 14,
+            horizontal: isWide ? 24 : 14,
+            vertical: isWide ? 18 : 14,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
+              constraints: const BoxConstraints(maxWidth: 1240),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -405,8 +405,7 @@ class _AugmentationLabScreenState extends State<AugmentationLabScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 260),
+                      Flexible(
                         child: Text(
                           '${_selectedFileName ?? "image"} · ${formatBytes(_selectedBytes!.length)}',
                           overflow: TextOverflow.ellipsis,
@@ -459,14 +458,17 @@ class _AugmentationLabScreenState extends State<AugmentationLabScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Number of variations',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF123B50),
+                const Flexible(
+                  child: Text(
+                    'Number of variations',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF123B50),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
@@ -720,8 +722,11 @@ class _AugmentationLabScreenState extends State<AugmentationLabScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
               children: [
                 Text(
                   'Variation ${variation.index}',

@@ -201,6 +201,7 @@ class _AppShellState extends State<AppShell> {
       ),
       body: Column(
         children: [
+          const MedicalDisclaimerBar(),
           Expanded(
             child: _isSignedIn
                 ? IndexedStack(
@@ -217,17 +218,39 @@ class _AppShellState extends State<AppShell> {
                   )
                 : const LandingAndSignInView(),
           ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-            ),
-            child: const Text(
+        ],
+      ),
+    );
+  }
+}
+
+/// Single persistent non-medical-diagnosis disclaimer shown across all screens.
+class MedicalDisclaimerBar extends StatelessWidget {
+  const MedicalDisclaimerBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFBEB),
+        border: Border(bottom: BorderSide(color: Color(0xFFFCD34D))),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.info_outline, color: Color(0xFFB45309), size: 16),
+          SizedBox(width: 8),
+          Flexible(
+            child: Text(
               kMedicalDisclaimer,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: Color(0xFF92400E),
+              ),
             ),
           ),
         ],

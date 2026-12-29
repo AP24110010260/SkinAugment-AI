@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skinaugmentpro/constants.dart';
+import 'package:skinaugmentpro/main.dart';
 import 'package:skinaugmentpro/photo_quality.dart';
 import 'package:skinaugmentpro/screens/analyze_screen.dart';
 import 'package:skinaugmentpro/screens/augmentation_lab_screen.dart';
@@ -213,18 +214,84 @@ void main() {
       expect(resultMobile.top, greaterThan(uploadMobile.bottom));
     });
 
-    testWidgets('shows disclaimer, tip, and keeps consent unchecked by default',
+    testWidgets('shows single persistent disclaimer banner via MedicalDisclaimerBar only',
         (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AnalyzeScreen())),
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                MedicalDisclaimerBar(),
+                Expanded(child: AnalyzeScreen()),
+              ],
+            ),
+          ),
+        ),
       );
-      expect(find.textContaining('does not provide medical diagnosis'), findsOneWidget);
+      expect(find.text(kMedicalDisclaimer), findsOneWidget);
       expect(find.textContaining('well-lit close-up'), findsOneWidget);
       final checkbox = tester.widget<CheckboxListTile>(
         find.byType(CheckboxListTile),
       );
       expect(checkbox.value, isFalse);
       expect(find.text('Predict'), findsOneWidget);
+    });
+
+    testWidgets('renders with zero overflow at 390px, 768px, and 1280px widths',
+        (WidgetTester tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1.0;
+
+      for (final size in const [Size(390, 844), Size(768, 1024), Size(1280, 800)]) {
+        tester.view.physicalSize = size;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  MedicalDisclaimerBar(),
+                  Expanded(child: AnalyzeScreen()),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(kMedicalDisclaimer), findsOneWidget);
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  MedicalDisclaimerBar(),
+                  Expanded(child: AugmentationLabScreen()),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(kMedicalDisclaimer), findsOneWidget);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(14),
+                child: GradCamViewer(
+                  originalBytes: _tinyPng,
+                  blendedOverlayBytes: _tinyPng,
+                  rawHeatmapBytes: _tinyPng,
+                  isWide: size.width >= 960,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('GradCamViewer switches Blend, Side-by-Side, and Original modes',

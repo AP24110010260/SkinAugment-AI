@@ -135,32 +135,6 @@ class _HeroOverview extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFFCD34D)),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, color: Color(0xFFB45309), size: 20),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  kMedicalDisclaimer,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: Color(0xFF92400E),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

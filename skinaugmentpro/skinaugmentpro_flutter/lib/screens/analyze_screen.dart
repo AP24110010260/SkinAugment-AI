@@ -139,8 +139,6 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _DisclaimerBanner(),
-                  const SizedBox(height: 16),
                   if (isDesktop)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,18 +217,28 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0FDFA),
-                borderRadius: BorderRadius.circular(16),
+            if (_loading)
+              const SizedBox(
+                width: 48,
+                height: 48,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3.5,
+                  color: Color(0xFF0F766E),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDFA),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.insights_outlined,
+                  size: 32,
+                  color: Color(0xFF0F766E),
+                ),
               ),
-              child: const Icon(
-                Icons.insights_outlined,
-                size: 32,
-                color: Color(0xFF0F766E),
-              ),
-            ),
             const SizedBox(height: 14),
             Text(
               _loading
@@ -765,45 +773,8 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                 isWide: isWide,
               ),
             ],
-            const SizedBox(height: 16),
-            Text(
-              res.disclaimer,
-              style: const TextStyle(
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-                color: Color(0xFF64748B),
-              ),
-            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _DisclaimerBanner extends StatelessWidget {
-  const _DisclaimerBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFCD34D)),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.info_outline, color: Color(0xFFB45309), size: 18),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              kMedicalDisclaimer,
-              style: TextStyle(fontSize: 13, color: Color(0xFF92400E)),
-            ),
-          ),
-        ],
       ),
     );
   }
