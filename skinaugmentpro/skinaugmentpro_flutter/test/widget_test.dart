@@ -131,6 +131,56 @@ void main() {
       );
       expect(glare.warnings.any((w) => w.contains('glare')), isTrue);
     });
+
+    test('blur detection flags flat/blurred center crops and preserves sharp edges across tones I–VI', () {
+      // Synthetic textured 64x64 patch vs flat blurred patch (note: synthetic tests
+      // are NOT proof of real-world skin-tone fairness).
+      for (final entry in tones.entries) {
+        final base = _luma(entry.value[0], entry.value[1], entry.value[2]);
+        final sharpGrid = List<double>.generate(64 * 64, (idx) {
+          final x = idx % 64;
+          final y = idx ~/ 64;
+          final delta = ((x + y) % 2 == 0) ? 0.14 : -0.14;
+          return (base * (1.0 + delta)).clamp(0.0, 255.0);
+        });
+        final blurGrid = List<double>.generate(64 * 64, (idx) {
+          final x = idx % 64;
+          return (base * (0.94 + 0.12 * (x / 63.0))).clamp(0.0, 255.0);
+        });
+
+        final sharpReport = evaluateLuminanceMetrics(
+          width: 512,
+          height: 512,
+          luminanceSamples: sharpGrid,
+          blurMetrics: computeBlurMetrics(
+            gridWidth: 64,
+            gridHeight: 64,
+            luminanceGrid: sharpGrid,
+          ),
+        );
+        final blurReport = evaluateLuminanceMetrics(
+          width: 512,
+          height: 512,
+          luminanceSamples: blurGrid,
+          blurMetrics: computeBlurMetrics(
+            gridWidth: 64,
+            gridHeight: 64,
+            luminanceGrid: blurGrid,
+          ),
+        );
+
+        expect(
+          sharpReport.warnings.any((w) => w.contains('blurry')),
+          isFalse,
+          reason: 'Sharp ${entry.key} should not warn blurry',
+        );
+        expect(
+          blurReport.warnings.any((w) => w.contains('blurry')),
+          isTrue,
+          reason: 'Blurred ${entry.key} should warn blurry',
+        );
+      }
+    });
   });
 
   group('AnalyzeScreen & GradCamViewer UI checks', () {
