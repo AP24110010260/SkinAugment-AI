@@ -134,6 +134,35 @@ void main() {
   });
 
   group('AnalyzeScreen & GradCamViewer UI checks', () {
+    testWidgets('defaults Grad-CAM ON, shows desktop side-by-side, and stacks on mobile',
+        (WidgetTester tester) async {
+      // Desktop viewport (1280x800)
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: AnalyzeScreen())),
+      );
+
+      final gradcamSwitch = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(gradcamSwitch.value, isTrue);
+
+      final uploadDesktop = tester.getRect(find.byKey(const Key('upload_panel_card')));
+      final resultDesktop = tester.getRect(find.byKey(const Key('result_panel_card')));
+      expect(resultDesktop.left, greaterThan(uploadDesktop.left));
+
+      // Mobile viewport (390x844)
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+
+      final uploadMobile = tester.getRect(find.byKey(const Key('upload_panel_card')));
+      final resultMobile = tester.getRect(find.byKey(const Key('result_panel_card')));
+      expect(resultMobile.top, greaterThan(uploadMobile.bottom));
+    });
+
     testWidgets('shows disclaimer, tip, and keeps consent unchecked by default',
         (WidgetTester tester) async {
       await tester.pumpWidget(

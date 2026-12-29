@@ -27,7 +27,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
   Uint8List? _selectedBytes;
   String? _selectedFileName;
   PhotoQualityReport? _qualityReport;
-  bool _includeGradcam = false;
+  bool _includeGradcam = true;
   bool _consentToSavePhoto = false;
   bool _loading = false;
   String? _errorMessage;
@@ -127,27 +127,55 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 920;
+        final isDesktop = constraints.maxWidth >= 960;
         return SingleChildScrollView(
           padding: EdgeInsets.symmetric(
-            horizontal: isWide ? 28 : 14,
-            vertical: isWide ? 20 : 14,
+            horizontal: isDesktop ? 24 : 14,
+            vertical: isDesktop ? 18 : 14,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: 1240),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _DisclaimerBanner(),
                   const SizedBox(height: 16),
-                  if (isWide)
+                  if (isDesktop)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 6, child: _buildUploadCard()),
+                        Expanded(
+                          flex: 5,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildUploadCard(),
+                              const SizedBox(height: 16),
+                              _buildControlsCard(),
+                            ],
+                          ),
+                        ),
                         const SizedBox(width: 20),
-                        Expanded(flex: 4, child: _buildControlsCard()),
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_errorMessage != null) ...[
+                                _buildErrorBanner(_errorMessage!),
+                                const SizedBox(height: 14),
+                              ],
+                              if (_result != null)
+                                _buildResultCard(
+                                  _result!,
+                                  constraints.maxWidth >= 1200,
+                                )
+                              else
+                                _buildResultPlaceholder(),
+                            ],
+                          ),
+                        ),
                       ],
                     )
                   else
@@ -157,16 +185,17 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
                         _buildUploadCard(),
                         const SizedBox(height: 14),
                         _buildControlsCard(),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 14),
+                          _buildErrorBanner(_errorMessage!),
+                        ],
+                        const SizedBox(height: 16),
+                        if (_result != null)
+                          _buildResultCard(_result!, false)
+                        else
+                          _buildResultPlaceholder(),
                       ],
                     ),
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 14),
-                    _buildErrorBanner(_errorMessage!),
-                  ],
-                  if (_result != null) ...[
-                    const SizedBox(height: 20),
-                    _buildResultCard(_result!, isWide),
-                  ],
                 ],
               ),
             ),
@@ -176,9 +205,63 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     );
   }
 
+  Widget _buildResultPlaceholder() {
+    return Card(
+      key: const Key('result_panel_card'),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDFA),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.insights_outlined,
+                size: 32,
+                color: Color(0xFF0F766E),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              _loading
+                  ? (_includeGradcam
+                      ? 'Running EfficientNet-B0 & Grad-CAM...'
+                      : 'Running EfficientNet-B0...')
+                  : 'Prediction & Grad-CAM appear here',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF123B50),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Upload a JPG or PNG photo and click Predict to see confidence, '
+              'all five class probabilities, and the interactive Grad-CAM heatmap.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildUploadCard() {
     final hasImage = _selectedBytes != null;
     return Card(
+      key: const Key('upload_panel_card'),
       elevation: 0,
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -190,16 +273,18 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            const Row(
               children: [
-                const Icon(Icons.add_photo_alternate_outlined, color: Color(0xFF0F766E)),
-                const SizedBox(width: 8),
-                const Text(
-                  'Upload Skincare Photograph',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF123B50),
+                Icon(Icons.add_photo_alternate_outlined, color: Color(0xFF0F766E)),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Upload Skincare Photograph',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF123B50),
+                    ),
                   ),
                 ),
               ],
@@ -377,6 +462,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
 
   Widget _buildControlsCard() {
     return Card(
+      key: const Key('controls_panel_card'),
       elevation: 0,
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -519,6 +605,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     }
 
     return Card(
+      key: const Key('result_panel_card'),
       elevation: 0,
       color: Colors.white,
       shape: RoundedRectangleBorder(
