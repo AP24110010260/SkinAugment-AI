@@ -148,6 +148,65 @@ class PredictionEndpoint extends Endpoint {
     );
   }
 
+  /// Ephemeral classification used by Augmentation Lab ("Classify this").
+  /// Never writes to PostgreSQL History and never stores any photo or heatmap.
+  Future<PredictionResponse> classifyTransient(
+    Session session, {
+    required ByteData imageBytes,
+  }) async {
+    _requireUserId(session);
+    final validated = validateUploadedImageBytes(imageBytes);
+    final result = await _inferenceClient.predict(
+      session,
+      image: validated,
+      includeGradcam: false,
+    );
+
+    return PredictionResponse(
+      recordId: null,
+      predictedLabel: result.predictedLabel,
+      confidence: result.confidence,
+      scoreAcne: result.scores['acne']!,
+      scoreBlackheads: result.scores['blackheads']!,
+      scoreDarkSpots: result.scores['dark spots']!,
+      scorePores: result.scores['pores']!,
+      scoreWrinkles: result.scores['wrinkles']!,
+      classNames: List<String>.from(kSkinAugmentClassNames),
+      savedToHistory: false,
+      consentToSavePhoto: false,
+      hasStoredPhoto: false,
+      hasGradcam: false,
+      heatmapPngBase64: null,
+      rawHeatmapPngBase64: null,
+      heatmapExplanation: null,
+      targetLayer: null,
+      disclaimer: result.disclaimer,
+      createdAt: DateTime.now().toUtc(),
+    );
+  }
+
+  /// Generates labelled skincare photo augmentations through FastAPI using the
+  /// unmodified augmentation.py. Does not save photos or write History rows.
+  Future<AugmentationResponse> augment(
+    Session session, {
+    required ByteData imageBytes,
+    required int count,
+  }) async {
+    _requireUserId(session);
+    final validated = validateUploadedImageBytes(imageBytes);
+    if (count < 1 || count > 8) {
+      throw PredictionApiException(
+        message: 'Variation count must be between 1 and 8.',
+        statusCode: 400,
+      );
+    }
+    return _inferenceClient.augment(
+      session,
+      image: validated,
+      count: count,
+    );
+  }
+
   /// Lists ONLY the authenticated user's own prediction records, newest first.
   Future<List<PredictionRecord>> listHistory(Session session) async {
     final userId = _requireUserId(session);

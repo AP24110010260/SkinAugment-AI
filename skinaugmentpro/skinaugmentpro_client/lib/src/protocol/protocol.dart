@@ -19,12 +19,16 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'package:skinaugmentpro_client/src/protocol/predictions/prediction_record.dart'
     as _i56odzqn;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'predictions/augmentation_response.dart' as _ikbwaeuj;
+import 'predictions/augmented_variation.dart' as _imjzcu8d;
 import 'predictions/delete_history_result.dart' as _ip751wpo;
 import 'predictions/prediction_api_exception.dart' as _imd5pemu;
 import 'predictions/prediction_record.dart' as _i6gss2pz;
 import 'predictions/prediction_response.dart' as _i8sr8rmb;
 import 'predictions/stored_image_payload.dart' as _igyef3t0;
 export 'greetings/greeting.dart';
+export 'predictions/augmentation_response.dart';
+export 'predictions/augmented_variation.dart';
 export 'predictions/delete_history_result.dart';
 export 'predictions/prediction_api_exception.dart';
 export 'predictions/prediction_record.dart';
@@ -46,17 +50,22 @@ class Protocol extends _isc.SerializationManager
         this,
         types: const [
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_ikbwaeuj.AugmentationResponse>,
+          _isc.getType<_imjzcu8d.AugmentedVariation>,
           _isc.getType<_ip751wpo.DeleteHistoryResult>,
           _isc.getType<_imd5pemu.PredictionApiException>,
           _isc.getType<_i6gss2pz.PredictionRecord>,
           _isc.getType<_i8sr8rmb.PredictionResponse>,
           _isc.getType<_igyef3t0.StoredImagePayload>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_ikbwaeuj.AugmentationResponse?>,
+          _isc.getType<_imjzcu8d.AugmentedVariation?>,
           _isc.getType<_ip751wpo.DeleteHistoryResult?>,
           _isc.getType<_imd5pemu.PredictionApiException?>,
           _isc.getType<_i6gss2pz.PredictionRecord?>,
           _isc.getType<_i8sr8rmb.PredictionResponse?>,
           _isc.getType<_igyef3t0.StoredImagePayload?>,
+          _isc.getType<List<_imjzcu8d.AugmentedVariation>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_i56odzqn.PredictionRecord>>,
         ],
@@ -66,6 +75,8 @@ class Protocol extends _isc.SerializationManager
         ],
         classNames: const [
           'Greeting',
+          'AugmentationResponse',
+          'AugmentedVariation',
           'DeleteHistoryResult',
           'PredictionApiException',
           'PredictionRecord',
@@ -101,6 +112,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _ikbwaeuj.AugmentationResponse) {
+      return _ikbwaeuj.AugmentationResponse.fromJson(data) as T;
+    }
+    if (t == _imjzcu8d.AugmentedVariation) {
+      return _imjzcu8d.AugmentedVariation.fromJson(data) as T;
+    }
     if (t == _ip751wpo.DeleteHistoryResult) {
       return _ip751wpo.DeleteHistoryResult.fromJson(data) as T;
     }
@@ -118,6 +135,16 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_ikbwaeuj.AugmentationResponse?>()) {
+      return (data != null
+              ? _ikbwaeuj.AugmentationResponse.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<_imjzcu8d.AugmentedVariation?>()) {
+      return (data != null ? _imjzcu8d.AugmentedVariation.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_ip751wpo.DeleteHistoryResult?>()) {
       return (data != null
@@ -141,6 +168,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_igyef3t0.StoredImagePayload?>()) {
       return (data != null ? _igyef3t0.StoredImagePayload.fromJson(data) : null)
+          as T;
+    }
+    if (t == List<_imjzcu8d.AugmentedVariation>) {
+      return (data as List)
+              .map((e) => deserialize<_imjzcu8d.AugmentedVariation>(e))
+              .toList()
           as T;
     }
     if (t == List<String>) {
@@ -168,6 +201,8 @@ class Protocol extends _isc.SerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _ikbwaeuj.AugmentationResponse => 'AugmentationResponse',
+      _imjzcu8d.AugmentedVariation => 'AugmentedVariation',
       _ip751wpo.DeleteHistoryResult => 'DeleteHistoryResult',
       _imd5pemu.PredictionApiException => 'PredictionApiException',
       _i6gss2pz.PredictionRecord => 'PredictionRecord',
@@ -192,6 +227,10 @@ class Protocol extends _isc.SerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _ikbwaeuj.AugmentationResponse():
+        return 'AugmentationResponse';
+      case _imjzcu8d.AugmentedVariation():
+        return 'AugmentedVariation';
       case _ip751wpo.DeleteHistoryResult():
         return 'DeleteHistoryResult';
       case _imd5pemu.PredictionApiException():
@@ -226,6 +265,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'AugmentationResponse') {
+      return deserialize<_ikbwaeuj.AugmentationResponse>(data['data']);
+    }
+    if (dataClassName == 'AugmentedVariation') {
+      return deserialize<_imjzcu8d.AugmentedVariation>(data['data']);
     }
     if (dataClassName == 'DeleteHistoryResult') {
       return deserialize<_ip751wpo.DeleteHistoryResult>(data['data']);

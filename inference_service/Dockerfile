@@ -26,6 +26,7 @@ RUN pip install --upgrade pip \
 RUN useradd --create-home --shell /usr/sbin/nologin appuser
 
 COPY model.py /app/model.py
+COPY augmentation.py /app/augmentation.py
 COPY models/efficientnet_b0_phase4_best.pth /app/models/efficientnet_b0_phase4_best.pth
 COPY inference_service /app/inference_service
 

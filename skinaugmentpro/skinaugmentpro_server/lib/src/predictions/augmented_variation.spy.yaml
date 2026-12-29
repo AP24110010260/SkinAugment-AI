@@ -1,0 +1,6 @@
+class: AugmentedVariation
+fields:
+  index: int
+  imageBase64: String
+  mimeType: String
+  labels: List<String>

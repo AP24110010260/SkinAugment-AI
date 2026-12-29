@@ -35,6 +35,31 @@ class _StubInferenceClient extends InferenceClient {
       targetLayer: includeGradcam ? 'features.8' : null,
     );
   }
+
+  @override
+  Future<AugmentationResponse> augment(
+    Session session, {
+    required ValidatedImage image,
+    required int count,
+  }) async {
+    return AugmentationResponse(
+      originalBase64: base64Encode(image.bytes),
+      originalMimeType: image.mimeType,
+      originalWidth: 640,
+      originalHeight: 480,
+      outputWidth: 640,
+      outputHeight: 480,
+      variations: List.generate(
+        count,
+        (i) => AugmentedVariation(
+          index: i + 1,
+          imageBase64: base64Encode(image.bytes),
+          mimeType: 'image/jpeg',
+          labels: ['Rotation +1.0°', 'Brightness 1.05x'],
+        ),
+      ),
+    );
+  }
 }
 
 ByteData _sampleJpegBytes() => ByteData.sublistView(
@@ -221,6 +246,58 @@ void main() {
       expect(result.failedFileDeletions, equals(0));
       expect(await endpoints.prediction.listHistory(userA), isEmpty);
       expect((await endpoints.prediction.listHistory(userB)).length, equals(1));
+    });
+
+    test('classifyTransient never writes to History or private storage', () async {
+      final userA = sessionBuilder.copyWith(
+        authentication: AuthenticationOverride.authenticationInfo('user-a', {}),
+      );
+      final res = await endpoints.prediction.classifyTransient(
+        userA,
+        imageBytes: _sampleJpegBytes(),
+      );
+      expect(res.savedToHistory, isFalse);
+      expect(res.recordId, isNull);
+      expect(res.hasStoredPhoto, isFalse);
+      expect(res.consentToSavePhoto, isFalse);
+      expect(
+        res.classNames,
+        equals(['acne', 'blackheads', 'dark spots', 'pores', 'wrinkles']),
+      );
+      expect(await endpoints.prediction.listHistory(userA), isEmpty);
+    });
+
+    test('augment enforces auth, validates count bounds, and saves nothing',
+        () async {
+      await expectLater(
+        () => endpoints.prediction.augment(
+          sessionBuilder,
+          imageBytes: _sampleJpegBytes(),
+          count: 4,
+        ),
+        throwsA(isA<ServerpodUnauthenticatedException>()),
+      );
+
+      final userA = sessionBuilder.copyWith(
+        authentication: AuthenticationOverride.authenticationInfo('user-a', {}),
+      );
+      await expectLater(
+        () => endpoints.prediction.augment(
+          userA,
+          imageBytes: _sampleJpegBytes(),
+          count: 9,
+        ),
+        throwsA(isA<PredictionApiException>()),
+      );
+
+      final aug = await endpoints.prediction.augment(
+        userA,
+        imageBytes: _sampleJpegBytes(),
+        count: 3,
+      );
+      expect(aug.variations.length, equals(3));
+      expect(aug.variations.first.labels, contains('Rotation +1.0°'));
+      expect(await endpoints.prediction.listHistory(userA), isEmpty);
     });
   });
 }

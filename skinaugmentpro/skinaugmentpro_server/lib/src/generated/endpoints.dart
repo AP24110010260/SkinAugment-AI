@@ -414,6 +414,52 @@ class Endpoints extends _is.EndpointDispatch {
                         consentToSavePhoto: params['consentToSavePhoto'],
                       ),
         ),
+        'classifyTransient': _is.MethodConnector(
+          name: 'classifyTransient',
+          params: {
+            'imageBytes': _is.ParameterDescription(
+              name: 'imageBytes',
+              type: _is.getType<_idt.ByteData>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['prediction'] as _ix9trojc.PredictionEndpoint)
+                      .classifyTransient(
+                        session,
+                        imageBytes: params['imageBytes'],
+                      ),
+        ),
+        'augment': _is.MethodConnector(
+          name: 'augment',
+          params: {
+            'imageBytes': _is.ParameterDescription(
+              name: 'imageBytes',
+              type: _is.getType<_idt.ByteData>(),
+              nullable: false,
+            ),
+            'count': _is.ParameterDescription(
+              name: 'count',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['prediction'] as _ix9trojc.PredictionEndpoint)
+                      .augment(
+                        session,
+                        imageBytes: params['imageBytes'],
+                        count: params['count'],
+                      ),
+        ),
         'listHistory': _is.MethodConnector(
           name: 'listHistory',
           params: {},

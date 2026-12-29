@@ -15,6 +15,7 @@ Security:
 
 from __future__ import annotations
 
+import base64
 import hmac
 import logging
 import os
@@ -26,9 +27,9 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from inference_service.gradcam import generate_gradcam
 
@@ -36,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import augmentation as existing_augmentation  # noqa: E402
 import model as existing_model  # noqa: E402
 
 logger = logging.getLogger("skinaugment.inference")
@@ -46,6 +48,9 @@ DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "efficientnet_b0_phase4_best.pth"
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
 MAX_IMAGE_PIXELS = int(os.environ.get("MAX_IMAGE_PIXELS", "40000000"))
 MAX_IMAGE_DIMENSION = int(os.environ.get("MAX_IMAGE_DIMENSION", "8192"))
+MAX_AUGMENT_SIDE = int(os.environ.get("MAX_AUGMENT_SIDE", "640"))
+MAX_AUGMENT_COUNT = 8
+AUGMENT_JPEG_QUALITY = int(os.environ.get("AUGMENT_JPEG_QUALITY", "85"))
 TORCH_NUM_THREADS = int(os.environ.get("TORCH_NUM_THREADS", "2"))
 
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png"}
@@ -301,3 +306,76 @@ async def gradcam(file: UploadFile = File(...)) -> dict[str, Any]:
         }
     )
     return response
+
+
+def _resize_for_augment(image: Image.Image, max_side: int) -> Image.Image:
+    width, height = image.size
+    longest = max(width, height)
+    if longest <= max_side:
+        return image
+    scale = max_side / float(longest)
+    new_size = (max(1, int(round(width * scale))), max(1, int(round(height * scale))))
+    return image.resize(new_size, Image.Resampling.BILINEAR)
+
+
+def _encode_jpeg_base64(image: Image.Image, quality: int) -> str:
+    buf = BytesIO()
+    image.convert("RGB").save(buf, format="JPEG", quality=quality, optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+@app.post("/augment", dependencies=[Depends(require_api_key)])
+async def augment(
+    file: UploadFile = File(...),
+    count: int = Form(4),
+) -> dict[str, Any]:
+    if count < 1 or count > MAX_AUGMENT_COUNT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Variation count must be between 1 and {MAX_AUGMENT_COUNT}.",
+        )
+
+    raw_bytes = await read_upload_limited(file, MAX_UPLOAD_BYTES)
+    # Validate magic/format/dimensions/integrity using the shared validator.
+    _ = decode_and_validate_image(raw_bytes, file.content_type)
+
+    # Re-open from raw_bytes so EXIF orientation metadata is preserved for
+    # ImageOps.exif_transpose (display uprightness for phone photos).
+    # Note: /predict and /gradcam stay unchanged to preserve Streamlit parity.
+    try:
+        with Image.open(BytesIO(raw_bytes)) as src:
+            src.load()
+            upright = ImageOps.exif_transpose(src).convert("RGB")
+        orig_w, orig_h = upright.size
+        resized_original = _resize_for_augment(upright, MAX_AUGMENT_SIDE)
+        out_w, out_h = resized_original.size
+
+        with state.lock:
+            variations, variation_labels = (
+                existing_augmentation.generate_augmentations_with_labels(
+                    resized_original, count
+                )
+            )
+
+        encoded_variations = [
+            {
+                "index": idx + 1,
+                "image_base64": _encode_jpeg_base64(var_img, AUGMENT_JPEG_QUALITY),
+                "mime_type": "image/jpeg",
+                "labels": list(variation_labels[idx]),
+            }
+            for idx, var_img in enumerate(variations)
+        ]
+
+        return {
+            "original_base64": _encode_jpeg_base64(
+                resized_original, AUGMENT_JPEG_QUALITY
+            ),
+            "original_mime_type": "image/jpeg",
+            "original_size": [orig_w, orig_h],
+            "output_size": [out_w, out_h],
+            "variations": encoded_variations,
+        }
+    except Exception:
+        logger.exception("Augmentation generation failed.")
+        raise HTTPException(status_code=500, detail="Augmentation generation failed.")

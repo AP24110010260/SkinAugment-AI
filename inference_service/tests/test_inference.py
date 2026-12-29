@@ -240,6 +240,65 @@ class InferenceServiceTests(unittest.TestCase):
         self.assertEqual(data["original_size"], [400, 300])
         self.assertIn("not a medical explanation", data["heatmap_explanation"])
 
+    def test_augment_requires_api_key_bounds_exif_and_size_cap(self) -> None:
+        # Build a 1200x600 JPEG with EXIF Orientation=6 (rotate 90 CW -> 600x1200 upright).
+        buf = BytesIO()
+        img = Image.new("RGB", (1200, 600), (140, 110, 95))
+        exif = img.getexif()
+        exif[0x0112] = 6  # Orientation: 90 CW
+        img.save(buf, format="JPEG", exif=exif.tobytes())
+        exif_bytes = buf.getvalue()
+
+        # Unauthorized call rejected
+        body, ctype = make_multipart("file", "phone.jpg", "image/jpeg", exif_bytes)
+        status, _, _ = post_multipart(f"{self.base_url}/augment", body, ctype)
+        self.assertEqual(status, 401)
+
+        # Out-of-range count rejected (count=9 > 8)
+        boundary = f"----AugBoundary{secrets.token_hex(8)}"
+        bad_count_body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="count"\r\n\r\n9\r\n'
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="phone.jpg"\r\n'
+            f"Content-Type: image/jpeg\r\n\r\n"
+        ).encode("utf-8") + exif_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        status, _, _ = post_multipart(
+            f"{self.base_url}/augment",
+            bad_count_body,
+            f"multipart/form-data; boundary={boundary}",
+            {"X-API-Key": self.api_key},
+        )
+        self.assertEqual(status, 400)
+
+        # Valid count=8 call applies EXIF transpose and caps longest side to 640 px.
+        boundary2 = f"----AugBoundary{secrets.token_hex(8)}"
+        ok_body = (
+            f"--{boundary2}\r\n"
+            f'Content-Disposition: form-data; name="count"\r\n\r\n8\r\n'
+            f"--{boundary2}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="phone.jpg"\r\n'
+            f"Content-Type: image/jpeg\r\n\r\n"
+        ).encode("utf-8") + exif_bytes + f"\r\n--{boundary2}--\r\n".encode("utf-8")
+        status, data, _ = post_multipart(
+            f"{self.base_url}/augment",
+            ok_body,
+            f"multipart/form-data; boundary={boundary2}",
+            {"X-API-Key": self.api_key},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data["original_size"], [600, 1200])
+        self.assertEqual(data["output_size"], [320, 640])
+        self.assertEqual(len(data["variations"]), 8)
+        for idx, var in enumerate(data["variations"], start=1):
+            self.assertEqual(var["index"], idx)
+            self.assertTrue(len(var["labels"]) >= 5)
+            self.assertTrue(any(l.startswith("Rotation ") for l in var["labels"]))
+            with Image.open(BytesIO(base64.b64decode(var["image_base64"]))) as v_img:
+                self.assertEqual(v_img.size, (320, 640))
+        # Total response stays compact even for 8 variations (< 2 MiB JSON)
+        self.assertLess(len(json.dumps(data)), 2 * 1024 * 1024)
+
     def test_fail_closed_when_api_key_unset(self) -> None:
         port = find_free_port()
         env = os.environ.copy()

@@ -1,0 +1,9 @@
+class: AugmentationResponse
+fields:
+  originalBase64: String
+  originalMimeType: String
+  originalWidth: int
+  originalHeight: int
+  outputWidth: int
+  outputHeight: int
+  variations: List<AugmentedVariation>

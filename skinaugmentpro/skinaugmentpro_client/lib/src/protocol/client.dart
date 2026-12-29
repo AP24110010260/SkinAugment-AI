@@ -20,6 +20,8 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'package:skinaugmentpro_client/src/protocol/greetings/greeting.dart'
     as _iprk29y3;
+import 'package:skinaugmentpro_client/src/protocol/predictions/augmentation_response.dart'
+    as _i0owaksm;
 import 'package:skinaugmentpro_client/src/protocol/predictions/delete_history_result.dart'
     as _ilptk30c;
 import 'package:skinaugmentpro_client/src/protocol/predictions/prediction_record.dart'
@@ -400,6 +402,30 @@ class EndpointPrediction extends _isc.EndpointRef {
       'imageBytes': imageBytes,
       'includeGradcam': includeGradcam,
       'consentToSavePhoto': consentToSavePhoto,
+    },
+  );
+
+  /// Ephemeral classification used by Augmentation Lab ("Classify this").
+  /// Never writes to PostgreSQL History and never stores any photo or heatmap.
+  _ida.Future<_ias4bac0.PredictionResponse> classifyTransient({
+    required _idt.ByteData imageBytes,
+  }) => caller.callServerEndpoint<_ias4bac0.PredictionResponse>(
+    'prediction',
+    'classifyTransient',
+    {'imageBytes': imageBytes},
+  );
+
+  /// Generates labelled skincare photo augmentations through FastAPI using the
+  /// unmodified augmentation.py. Does not save photos or write History rows.
+  _ida.Future<_i0owaksm.AugmentationResponse> augment({
+    required _idt.ByteData imageBytes,
+    required int count,
+  }) => caller.callServerEndpoint<_i0owaksm.AugmentationResponse>(
+    'prediction',
+    'augment',
+    {
+      'imageBytes': imageBytes,
+      'count': count,
     },
   );
 

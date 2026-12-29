@@ -3,12 +3,15 @@ import 'dart:typed_data';
 
 // Serverpod's Flutter packages build on package:flutter/material.dart.
 // ignore: deprecated_member_use
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skinaugmentpro/constants.dart';
 import 'package:skinaugmentpro/photo_quality.dart';
 import 'package:skinaugmentpro/screens/analyze_screen.dart';
+import 'package:skinaugmentpro/screens/augmentation_lab_screen.dart';
 import 'package:skinaugmentpro/screens/gradcam_viewer.dart';
+import 'package:skinaugmentpro/web_download.dart';
 
 final Uint8List _tinyPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -174,6 +177,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Original Image'), findsOneWidget);
       expect(find.byType(Slider), findsNothing);
+    });
+
+    testWidgets('AugmentationLabScreen defaults to 4 variations and disables Generate before upload',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: AugmentationLabScreen())),
+      );
+      expect(find.text('Augmentation Lab'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.textContaining('never saved to History'), findsOneWidget);
+      final btn = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Generate Variations'),
+      );
+      expect(btn.onPressed, isNull);
+    });
+
+    test('buildVariationsZip creates valid archive with original, variations, and transforms.txt', () {
+      final zipBytes = buildVariationsZip(
+        originalBytes: _tinyPng,
+        variationBytes: [_tinyPng, _tinyPng],
+        variationLabels: [
+          ['Rotation +1.2°', 'Brightness 1.05x'],
+          ['Rotation -2.1°', 'Sensor noise'],
+        ],
+      );
+      final decoded = ZipDecoder().decodeBytes(zipBytes);
+      final names = decoded.files.map((f) => f.name).toList();
+      expect(names, containsAll(['original.jpg', 'variation_1.jpg', 'variation_2.jpg', 'transforms.txt']));
+      final manifestFile = decoded.findFile('transforms.txt')!;
+      final manifestText = utf8.decode(manifestFile.content as List<int>);
+      expect(manifestText, contains('Rotation +1.2°'));
+      expect(manifestText, contains('Sensor noise'));
     });
   });
 }

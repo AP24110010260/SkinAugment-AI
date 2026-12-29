@@ -6,6 +6,7 @@ import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'client.dart';
 import 'constants.dart';
 import 'screens/analyze_screen.dart';
+import 'screens/augmentation_lab_screen.dart';
 import 'screens/auth_gate_screen.dart';
 import 'screens/history_screen.dart';
 
@@ -76,7 +77,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < 560;
+    final isCompact = MediaQuery.sizeOf(context).width < 680;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -124,14 +125,24 @@ class _AppShellState extends State<AppShell> {
                 ),
               ),
               IconButton(
+                tooltip: 'Augmentation Lab',
+                onPressed: () => setState(() => _selectedTab = 1),
+                icon: Icon(
+                  Icons.auto_fix_high,
+                  color: _selectedTab == 1
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
+              ),
+              IconButton(
                 tooltip: 'History',
                 onPressed: () => setState(() {
-                  _selectedTab = 1;
+                  _selectedTab = 2;
                   _historyRefreshToken++;
                 }),
                 icon: Icon(
                   Icons.history,
-                  color: _selectedTab == 1
+                  color: _selectedTab == 2
                       ? const Color(0xFF0F766E)
                       : const Color(0xFF475569),
                 ),
@@ -153,14 +164,24 @@ class _AppShellState extends State<AppShell> {
                 ),
               ),
               TextButton.icon(
+                onPressed: () => setState(() => _selectedTab = 1),
+                icon: const Icon(Icons.auto_fix_high, size: 18),
+                label: const Text('Augmentation Lab'),
+                style: TextButton.styleFrom(
+                  foregroundColor: _selectedTab == 1
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF475569),
+                ),
+              ),
+              TextButton.icon(
                 onPressed: () => setState(() {
-                  _selectedTab = 1;
+                  _selectedTab = 2;
                   _historyRefreshToken++;
                 }),
                 icon: const Icon(Icons.history, size: 18),
                 label: const Text('History'),
                 style: TextButton.styleFrom(
-                  foregroundColor: _selectedTab == 1
+                  foregroundColor: _selectedTab == 2
                       ? const Color(0xFF0F766E)
                       : const Color(0xFF475569),
                 ),
@@ -190,6 +211,7 @@ class _AppShellState extends State<AppShell> {
                           setState(() => _historyRefreshToken++);
                         },
                       ),
+                      const AugmentationLabScreen(),
                       HistoryScreen(refreshToken: _historyRefreshToken),
                     ],
                   )

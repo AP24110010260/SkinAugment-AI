@@ -22,6 +22,8 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import 'package:serverpod_test/serverpod_test.dart' as _ist;
 import 'package:skinaugmentpro_server/src/generated/greetings/greeting.dart'
     as _ilipgkhi;
+import 'package:skinaugmentpro_server/src/generated/predictions/augmentation_response.dart'
+    as _inxiku1s;
 import 'package:skinaugmentpro_server/src/generated/predictions/delete_history_result.dart'
     as _isnvolzs;
 import 'package:skinaugmentpro_server/src/generated/predictions/prediction_record.dart'
@@ -730,6 +732,72 @@ class _PredictionEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ics237ye.PredictionResponse>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ics237ye.PredictionResponse> classifyTransient(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required _idt.ByteData imageBytes,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'prediction',
+            method: 'classifyTransient',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'prediction',
+          methodName: 'classifyTransient',
+          parameters: _ist.testObjectToJson({'imageBytes': imageBytes}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ics237ye.PredictionResponse>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_inxiku1s.AugmentationResponse> augment(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required _idt.ByteData imageBytes,
+    required int count,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'prediction',
+            method: 'augment',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'prediction',
+          methodName: 'augment',
+          parameters: _ist.testObjectToJson({
+            'imageBytes': imageBytes,
+            'count': count,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_inxiku1s.AugmentationResponse>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

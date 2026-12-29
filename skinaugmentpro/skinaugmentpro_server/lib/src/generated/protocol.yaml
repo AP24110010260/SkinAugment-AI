@@ -17,6 +17,8 @@ greeting:
   - hello:
 prediction:
   - predict:
+  - classifyTransient:
+  - augment:
   - listHistory:
   - getRecordImage:
   - deleteRecord:

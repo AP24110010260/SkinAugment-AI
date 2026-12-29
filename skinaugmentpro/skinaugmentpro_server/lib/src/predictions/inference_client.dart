@@ -279,4 +279,134 @@ class InferenceClient {
       targetLayer: decoded['target_layer'] as String?,
     );
   }
+
+  /// Calls the protected FastAPI /augment endpoint (using unmodified augmentation.py).
+  Future<AugmentationResponse> augment(
+    Session session, {
+    required ValidatedImage image,
+    required int count,
+  }) async {
+    if (count < 1 || count > 8) {
+      throw PredictionApiException(
+        message: 'Variation count must be between 1 and 8.',
+        statusCode: 400,
+      );
+    }
+
+    final baseUrl = _resolveServiceUrl(session);
+    final apiKey = _resolveApiKey(session);
+    if (baseUrl == null || apiKey == null) {
+      session.log(
+        'Inference service URL or API key is not configured.',
+        level: LogLevel.error,
+      );
+      throw PredictionApiException(
+        message: 'Augmentation service is not configured yet.',
+        statusCode: 503,
+      );
+    }
+
+    final uri = Uri.parse('$baseUrl/augment');
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['X-API-Key'] = apiKey
+      ..fields['count'] = count.toString()
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          image.bytes,
+          filename: 'upload.${image.extension}',
+          contentType: MediaType.parse(image.mimeType),
+        ),
+      );
+
+    http.StreamedResponse streamed;
+    try {
+      streamed = await _httpClient
+          .send(request)
+          .timeout(const Duration(seconds: 60));
+    } catch (error) {
+      session.log(
+        'Failed to reach inference service (/augment): ${error.runtimeType}',
+        level: LogLevel.error,
+      );
+      throw PredictionApiException(
+        message: 'Could not reach the augmentation service. Please try again.',
+        statusCode: 502,
+      );
+    }
+
+    final body = await streamed.stream.bytesToString();
+    if (streamed.statusCode != 200) {
+      session.log(
+        'Inference service returned HTTP ${streamed.statusCode} on /augment.',
+        level: LogLevel.warning,
+      );
+      final safeMessage = switch (streamed.statusCode) {
+        400 => 'Invalid image or variation count.',
+        413 => 'Image is too large. Please upload an image under 10 MB.',
+        401 || 403 => 'Augmentation service authentication failed.',
+        503 => 'Model service is temporarily unavailable. Please retry.',
+        _ => 'Augmentation failed. Please try again.',
+      };
+      throw PredictionApiException(
+        message: safeMessage,
+        statusCode: streamed.statusCode,
+      );
+    }
+
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw PredictionApiException(
+        message: 'Unexpected response from augmentation service.',
+        statusCode: 502,
+      );
+    }
+
+    final rawVariations = decoded['variations'];
+    final origSize = decoded['original_size'];
+    final outSize = decoded['output_size'];
+    if (rawVariations is! List ||
+        origSize is! List ||
+        origSize.length != 2 ||
+        outSize is! List ||
+        outSize.length != 2 ||
+        decoded['original_base64'] is! String) {
+      throw PredictionApiException(
+        message: 'Augmentation service returned malformed output.',
+        statusCode: 502,
+      );
+    }
+
+    final variations = <AugmentedVariation>[];
+    for (final item in rawVariations) {
+      if (item is! Map<String, dynamic> ||
+          item['index'] is! int ||
+          item['image_base64'] is! String ||
+          item['mime_type'] is! String ||
+          item['labels'] is! List) {
+        throw PredictionApiException(
+          message: 'Augmentation service returned invalid variation item.',
+          statusCode: 502,
+        );
+      }
+      variations.add(
+        AugmentedVariation(
+          index: item['index'] as int,
+          imageBase64: item['image_base64'] as String,
+          mimeType: item['mime_type'] as String,
+          labels: (item['labels'] as List).map((e) => e.toString()).toList(),
+        ),
+      );
+    }
+
+    return AugmentationResponse(
+      originalBase64: decoded['original_base64'] as String,
+      originalMimeType: (decoded['original_mime_type'] as String?) ?? 'image/jpeg',
+      originalWidth: (origSize[0] as num).toInt(),
+      originalHeight: (origSize[1] as num).toInt(),
+      outputWidth: (outSize[0] as num).toInt(),
+      outputHeight: (outSize[1] as num).toInt(),
+      variations: variations,
+    );
+  }
 }
