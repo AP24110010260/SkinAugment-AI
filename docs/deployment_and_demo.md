@@ -27,7 +27,7 @@ The browser never calls FastAPI directly and never sees `INFERENCE_SERVICE_URL` 
 
 ## 1. Local Development (macOS)
 
-Open **two terminals** in `/Users/shannu/Downloads/SkinAugment_AI_App`:
+Open **two terminals** in `<repo-root>`:
 
 ### Terminal 1 — FastAPI Inference Service
 
