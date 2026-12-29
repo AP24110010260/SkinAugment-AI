@@ -106,3 +106,32 @@ Matches `model.predict_image(model, image)`:
 3. `.gitignore` does not yet list Serverpod secret files (`config/passwords.yaml`, `.scloud/`) or local private test-image directories.
 4. No real local skincare test images (3–5 representative, consented/licensed JPG/PNG images stored **outside** the repo) are confirmed yet for baseline prediction recording and Phase 3 parity testing.
 5. `flutter`, `dart`, `serverpod` CLI, and `docker`/`colima`/`podman` are not yet installed.
+
+## 8. Evaluation Provenance & Data-Leakage Audit (Commit 5)
+
+**Result: Cannot verify `91.95%` test accuracy — and train/test leakage cannot be ruled out — from this repository alone.**
+
+### What Was Searched
+- All tracked files across the entire repository (`git ls-files`)
+- Complete Git history back to initial commit `47cd4c7` (`git log --all --name-only`)
+- Local untracked/ignored files inside the repository (excluding `.git/`, `.venv/`, `node_modules/`, and build caches)
+- Checkpoint metadata inside `models/efficientnet_b0_phase4_best.pth`
+
+### What Was Found
+- `evaluation.py`: 8-line helper wrapping `sklearn.metrics.accuracy_score`, `classification_report`, and `confusion_matrix` (never called by any file in the repo).
+- `augmentation.py`: standalone augmentation generator used at app runtime.
+- `models/efficientnet_b0_phase4_best.pth` (SHA-256 unchanged: `0c25ec953ecc8a259a6c12816eed73538956b2823f0c0f27599fc513c0234032`): stores only `model_state_dict`, `epoch` (`7`), `best_val_accuracy` (`92.80373831775701`), and `classes`. It contains **no test-set accuracy, confusion matrix, dataset hash, or split manifest**.
+- `README.md` prose reports: `9,455` cleaned original images, duplicate removal and group-aware splitting, augmentation applied only to training data, `91.95%` test accuracy (+`2.01` percentage points over the original model).
+
+### What Is Missing
+- **No** training script or notebook (`.ipynb` / `.py`)
+- **No** dataset or image folder
+- **No** duplicate-removal / near-duplicate-detection script
+- **No** group-aware train/val/test split script or manifest (`.csv`, `.json`, `.parquet`, etc.)
+- **No** saved test-set predictions, confusion matrix, or classification report
+
+### Honest Conclusion & Next Steps
+- We **cannot confirm** how `91.95%` was computed or whether exact duplicates, near-duplicates, or augmented copies of the same source photo appeared in both train and test sets.
+- Neither the model weights nor the reported `91.95%` figure in `README.md` / UI were altered.
+- Before claiming `91.95%` is verified or leakage-free to hackathon judges, recover the original training/split notebook outside this repo and run an explicit duplicate/perceptual-hash overlap check between train, validation, and test splits (or disclose plainly that `91.95%` comes from an external training run whose scripts and split manifest are not stored in this repository).
+
