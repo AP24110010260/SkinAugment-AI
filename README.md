@@ -1,5 +1,12 @@
 # SkinAugment AI
 
+> **SkinAugment AI Pro (Full-Stack Hackathon Upgrade — branch `feat/skinaugment-pro`):**
+> A full-stack web upgrade adding a **Flutter Web** frontend, **Serverpod 4.2.0** backend (PostgreSQL, official email OTP auth, consent-controlled private photo storage, prediction history & deletion), and a separately hosted, secret-protected **FastAPI** inference service reusing the unmodified **EfficientNet-B0** checkpoint plus genuine **Grad-CAM** heatmaps.
+>
+> See [docs/ml_inference_contract.md](docs/ml_inference_contract.md) and [docs/deployment_and_demo.md](docs/deployment_and_demo.md) for the ML contract, local run steps, deployment guide, and verification commands.
+>
+> *The original Streamlit app (`app.py`), `model.py`, checkpoint, and earlier React/FastAPI prototype remain preserved untouched.*
+
 **Consumer Skincare Photo Augmenter**
 
 SkinAugment AI is an image augmentation research project that generates realistic variations of skincare photographs. It aims to improve the robustness of skincare image classification models under different image conditions.

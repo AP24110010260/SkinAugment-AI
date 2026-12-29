@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
@@ -12,36 +14,44 @@ void run(List<String> args) async {
   // with your project's generated code.
   final pod = Serverpod(args);
 
-  // Serve all files in the web/static relative directory under /web.
-  // These are used by the default web page.
+  // Initialize Serverpod's official authentication services.
+  // - In development/test modes, email verification codes are logged to console.
+  // - In staging/production on Serverpod Cloud, codes are sent through the
+  //   Serverpod Cloud email service using platform-managed credentials.
+  pod.initializeAuthServices(
+    tokenManagerBuilders: [
+      JwtConfigFromPasswords(),
+    ],
+    identityProviderBuilders: [
+      ServerpodCloudEmailIdpConfig(
+        appDisplayName: 'SkinAugment AI Pro',
+      ),
+    ],
+  );
+
+  // Serve static web assets.
   pod.webServer.addRoute(
     StaticRoute.withCacheBusting(cacheBustingConfig),
     cacheBustingConfig.mountPrefix,
   );
 
-  // Setup the app config route.
-  // We build this configuration based on the servers api url and serve it to
-  // the flutter app.
+  // Serve runtime API URL configuration to the Flutter Web client.
   pod.webServer.addRoute(
     AppConfigRoute(apiConfig: pod.config.apiServer),
     '/assets/assets/config.json',
   );
 
-  // Checks if the flutter web app has been built and serves it if it has.
+  // Serve the built Flutter Web application under /.
   final appDir = Directory(Uri(path: 'web/app').toFilePath());
   if (appDir.existsSync()) {
-    // Serve the flutter web app under /.
     pod.webServer.addRoute(
       FlutterRoute(
         appDir,
-        // If building the Flutter app with WASM, set the below parameter to
-        // true and add the --wasm flag to the flutter build command.
         enableWasmHeaders: false,
       ),
       '/',
     );
   } else {
-    // If the flutter web app has not been built, serve the build app page.
     final defaultRoute = StaticRoute.file(
       File(
         Uri(path: 'web/pages/build_flutter_app.html').toFilePath(),
@@ -63,9 +73,8 @@ void run(List<String> args) async {
   }
 
   // Configure cloud storage.
-  // This setup works with Serverpod Cloud without extra configuration.
-  // If you want to use a custom provider for cloud storage, replace these
-  // with your preferred provider.
+  // Private storage holds consented user photos and optional Grad-CAM overlays.
+  // Never store user skincare photos in public storage.
   pod.addCloudStorage(
     await ServerpodCloudProvider.private(
       fallback: () => DatabaseCloudStorage('private'),
@@ -77,6 +86,5 @@ void run(List<String> args) async {
     ),
   );
 
-  // Start the server.
   await pod.start();
 }

@@ -1,51 +1,183 @@
-// Serverpod's Flutter packages still build on package:flutter/material.dart.
+// Serverpod's Flutter packages build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import 'client.dart';
-import 'screens/greetings_screen.dart';
+import 'constants.dart';
+import 'screens/analyze_screen.dart';
+import 'screens/auth_gate_screen.dart';
+import 'screens/history_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeClient();
-  runApp(const MyApp());
+  runApp(const SkinAugmentProApp());
 }
 
-/// Builds a theme for the given [brightness].
-ThemeData _buildTheme(Brightness brightness) {
-  return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
-      brightness: brightness,
-    ),
-  );
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SkinAugmentProApp extends StatelessWidget {
+  const SkinAugmentProApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Serverpod Demo',
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      home: const MyHomePage(title: 'Serverpod Example'),
+      title: 'SkinAugment AI Pro',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF6F9FB),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF0F766E),
+          primary: const Color(0xFF0F766E),
+          secondary: const Color(0xFF123B50),
+        ),
+      ),
+      home: const AppShell(),
     );
   }
 }
 
-class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key, required this.title});
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
 
-  final String title;
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  bool _isSignedIn = false;
+  int _selectedTab = 0;
+  int _historyRefreshToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    client.auth.authInfoListenable.addListener(_syncAuthState);
+    _isSignedIn = client.auth.isAuthenticated;
+  }
+
+  @override
+  void dispose() {
+    client.auth.authInfoListenable.removeListener(_syncAuthState);
+    super.dispose();
+  }
+
+  void _syncAuthState() {
+    if (!mounted) return;
+    setState(() {
+      _isSignedIn = client.auth.isAuthenticated;
+      if (!_isSignedIn) _selectedTab = 0;
+    });
+  }
+
+  Future<void> _signOut() async {
+    await client.auth.signOutDevice();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: const GreetingsScreen(),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: const Color(0xFFE2E8F0), height: 1),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF123B50),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Flexible(
+              child: Text(
+                'SkinAugment AI Pro',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF123B50),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (_isSignedIn) ...[
+            TextButton.icon(
+              onPressed: () => setState(() => _selectedTab = 0),
+              icon: const Icon(Icons.analytics_outlined, size: 18),
+              label: const Text('Analyze'),
+              style: TextButton.styleFrom(
+                foregroundColor: _selectedTab == 0
+                    ? const Color(0xFF0F766E)
+                    : const Color(0xFF475569),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() {
+                _selectedTab = 1;
+                _historyRefreshToken++;
+              }),
+              icon: const Icon(Icons.history, size: 18),
+              label: const Text('History'),
+              style: TextButton.styleFrom(
+                foregroundColor: _selectedTab == 1
+                    ? const Color(0xFF0F766E)
+                    : const Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: OutlinedButton.icon(
+                onPressed: _signOut,
+                icon: const Icon(Icons.logout, size: 16),
+                label: const Text('Sign Out'),
+              ),
+            ),
+          ],
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: _isSignedIn
+                ? IndexedStack(
+                    index: _selectedTab,
+                    children: [
+                      AnalyzeScreen(
+                        onHistoryUpdated: () {
+                          setState(() => _historyRefreshToken++);
+                        },
+                      ),
+                      HistoryScreen(refreshToken: _historyRefreshToken),
+                    ],
+                  )
+                : const LandingAndSignInView(),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
+            child: const Text(
+              'SkinAugment AI Pro · $kMedicalDisclaimer',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

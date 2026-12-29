@@ -27,11 +27,18 @@ webServer:
   publicPort: 8082
   publicScheme: http
 
+# Embedded PostgreSQL database managed automatically by Serverpod 4.
+database:
+  host: localhost
+  port: 8090
+  name: skinaugmentpro
+  user: postgres
+  dataPath: .serverpod/development/pgdata
 
-
-maxRequestSize: 524288 # The maximum size of requests allowed in bytes
+maxRequestSize: 15728640 # 15 MiB to support validated JPG/PNG uploads up to 10 MiB
 
 sessionLogs:
+  persistentEnabled: true
   consoleEnabled: true
   consoleLogFormat: text # Defaults to "json", options are "text" or "json"
 

@@ -1,0 +1,20 @@
+class: PredictionRecord
+table: prediction_record
+fields:
+  userId: String
+  predictedLabel: String
+  confidence: double
+  scoreAcne: double
+  scoreBlackheads: double
+  scoreDarkSpots: double
+  scorePores: double
+  scoreWrinkles: double
+  createdAt: DateTime
+  consentToSavePhoto: bool
+  originalImagePath: String?
+  heatmapImagePath: String?
+  originalMimeType: String?
+  targetLayer: String?
+indexes:
+  prediction_user_created_idx:
+    fields: userId, createdAt

@@ -1,0 +1,4 @@
+class: DeleteHistoryResult
+fields:
+  deletedRecords: int
+  failedFileDeletions: int

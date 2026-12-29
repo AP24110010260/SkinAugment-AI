@@ -1,0 +1,4 @@
+exception: PredictionApiException
+fields:
+  message: String
+  statusCode: int

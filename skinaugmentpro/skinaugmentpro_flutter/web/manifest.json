@@ -1,11 +1,11 @@
 {
-    "name": "skinaugmentpro",
-    "short_name": "skinaugmentpro",
+    "name": "SkinAugment AI Pro",
+    "short_name": "SkinAugment",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F9FB",
+    "theme_color": "#0F766E",
+    "description": "Five-category skincare image classification research app with consent-controlled history and Grad-CAM heatmaps. Not a medical diagnosis.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

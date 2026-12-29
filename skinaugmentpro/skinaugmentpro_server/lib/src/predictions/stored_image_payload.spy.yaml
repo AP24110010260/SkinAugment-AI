@@ -1,0 +1,4 @@
+class: StoredImagePayload
+fields:
+  bytes: ByteData
+  mimeType: String

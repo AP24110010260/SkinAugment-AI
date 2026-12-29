@@ -29,9 +29,14 @@ webServer:
   publicPort: 443
   publicScheme: https
 
+database:
+  host: database.private-staging.examplepod.com
+  port: 5432
+  name: serverpod
+  user: postgres
+  requireSsl: true
 
-
-maxRequestSize: 524288 # The maximum size of requests allowed in bytes
+maxRequestSize: 15728640 # 15 MiB to support validated JPG/PNG uploads up to 10 MiB
 
 sessionLogs:
 # consoleEnabled: true

@@ -1,0 +1,20 @@
+class: PredictionResponse
+fields:
+  recordId: int?
+  predictedLabel: String
+  confidence: double
+  scoreAcne: double
+  scoreBlackheads: double
+  scoreDarkSpots: double
+  scorePores: double
+  scoreWrinkles: double
+  classNames: List<String>
+  savedToHistory: bool
+  consentToSavePhoto: bool
+  hasStoredPhoto: bool
+  hasGradcam: bool
+  heatmapPngBase64: String?
+  heatmapExplanation: String?
+  targetLayer: String?
+  disclaimer: String
+  createdAt: DateTime
